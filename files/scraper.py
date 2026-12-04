@@ -40,7 +40,7 @@ ALLOWED_CITIES = ["malaga", "torremolinos", "rincon de la victoria"]
 CATEGORY_ID = "16000"         # "Moviles y telefonia" - set to "" to search all categories
 
 MIN_PRICE = 50                # ignore listings cheaper than this (often cases/fakes)
-MAX_PRICE = 1500              # ignore listings more expensive than this
+MAX_PRICE = 1800              # ignore listings more expensive than this
 # Skip listings whose title contains any of these words (accessories, broken, etc.)
 EXCLUDE_WORDS = ["funda", "carcasa", "cargador", "cable", "protector", "cristal",
                  "caja vacia", "piezas", "pantalla rota", "bloqueado", "icloud"]
