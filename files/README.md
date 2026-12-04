@@ -20,3 +20,5 @@
 - PC allumé : lancer le script tel quel.
 - VPS Linux (~4 €/mois) : installer chrome + python, puis un service systemd
   qui lance `venv/bin/python scraper.py` avec Restart=always.
+- Serveur avec déploiement automatique à chaque push sur `main` :
+  voir [deploy/README.md](../deploy/README.md).

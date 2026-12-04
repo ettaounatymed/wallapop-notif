@@ -1,0 +1,13 @@
+# One deploy run: see deploy/wallapop-deploy. Started every minute by wallapop-deploy.timer,
+# or by hand with `sudo systemctl start wallapop-deploy`.
+# Template: deploy/install.sh fills in @APP_DIR@ and @USER@.
+[Unit]
+Description=Deploy new commits of wallapop-notif from GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=@USER@
+Environment=REPO=@APP_DIR@
+ExecStart=/usr/local/bin/wallapop-deploy

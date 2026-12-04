@@ -1,0 +1,21 @@
+# Runs the scraper and restarts it whenever it stops.
+# Template: deploy/install.sh fills in @APP_DIR@ and @USER@.
+[Unit]
+Description=Wallapop -> Telegram iPhone alerts (github.com/ettaounatymed/wallapop-notif)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@APP_DIR@/files
+Environment=PYTHONUNBUFFERED=1
+# Optional overrides (TELEGRAM_TOKEN, TELEGRAM_CHAT_ID); the file is gitignored.
+EnvironmentFile=-@APP_DIR@/files/.env
+ExecStart=@APP_DIR@/files/venv/bin/python scraper.py
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

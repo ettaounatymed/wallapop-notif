@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Pull-based deploy for wallapop-notif, run every minute by wallapop-deploy.timer.
+# When the branch has a new commit: update the checkout (keeping the scraper's
+# seen_items.json), reinstall dependencies if requirements.txt changed, restart
+# the scraper, and roll back if the new code dies within HEALTH_SECONDS.
+# A commit that was rolled back is not tried again; push a new commit to fix it.
+set -euo pipefail
+
+REPO=${REPO:-/data/workspace/wallapop-notif}
+REMOTE=${REMOTE:-origin}
+BRANCH=${BRANCH:-main}
+SERVICE=${SERVICE:-wallapop-notif}
+HEALTH_SECONDS=${HEALTH_SECONDS:-30}
+STATE=files/seen_items.json
+BAD_FILE=$REPO/.git/bad-deploy
+
+cd "$REPO"
+git fetch -q "$REMOTE" "$BRANCH"
+TARGET=$(git rev-parse FETCH_HEAD)
+PREV=$(git rev-parse HEAD)
+if [ "$TARGET" = "$PREV" ]; then exit 0; fi
+if [ -f "$BAD_FILE" ] && [ "$(cat "$BAD_FILE")" = "$TARGET" ]; then exit 0; fi
+
+# Move the checkout to commit $1 without losing the scraper's state file.
+checkout() {
+  local tmp
+  tmp=$(mktemp)
+  if [ -f "$STATE" ]; then cp "$STATE" "$tmp"; fi
+  git update-index --no-skip-worktree "$STATE" 2>/dev/null || true
+  git reset -q --hard "$1"
+  if [ -s "$tmp" ]; then cp "$tmp" "$STATE"; else rm -f "$STATE"; fi
+  rm -f "$tmp"
+  git update-index --skip-worktree "$STATE" 2>/dev/null || true
+}
+
+# Reinstall dependencies when requirements.txt differs between commits $1 and $2.
+deps() {
+  if ! git diff --quiet "$1" "$2" -- files/requirements.txt; then
+    files/venv/bin/pip install -q -r files/requirements.txt
+  fi
+}
+
+main_pid() { systemctl show -p MainPID --value "$SERVICE" 2>/dev/null || true; }
+
+echo "Deploying $(git log -1 --format='%h %s' "$TARGET") (was ${PREV:0:7})"
+sudo systemctl stop "$SERVICE"
+# Whatever happens below, never leave the scraper stopped.
+trap 'sudo systemctl start "$SERVICE"' EXIT
+checkout "$TARGET"
+deps "$PREV" "$TARGET"
+sudo systemctl start "$SERVICE"
+
+sleep 2
+PID=$(main_pid)
+sleep "$HEALTH_SECONDS"
+if [ "$(systemctl is-active "$SERVICE" || true)" = active ] && [ "$(main_pid)" = "$PID" ]; then
+  rm -f "$BAD_FILE"
+  echo "Deployed ${TARGET:0:7}"
+  exit 0
+fi
+
+echo "${TARGET:0:7} crashed within ${HEALTH_SECONDS}s: rolling back to ${PREV:0:7}" >&2
+echo "$TARGET" > "$BAD_FILE"
+sudo systemctl stop "$SERVICE"
+checkout "$PREV"
+deps "$TARGET" "$PREV"
+sudo systemctl start "$SERVICE"
+exit 1
