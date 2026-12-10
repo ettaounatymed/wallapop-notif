@@ -30,7 +30,7 @@ import requests
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "9133308565:AAHuJex472MLNIP9RDEzqelgcmtpLicGD3o")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "-5564013095")
 
-KEYWORDS = "iphone"
+KEYWORDS = ["iphone", "macbook air m4"]  # search for listings containing any of these words
 LATITUDE = 36.7213            # Malaga centre
 LONGITUDE = -4.4214
 DISTANCE_KM = 15              # search radius around Malaga
